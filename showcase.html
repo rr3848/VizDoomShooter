@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基于 DQN 的 ViZDoom 3D 第一人称射击智能体</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%231c2229'/%3E%3Ccircle cx='12' cy='12' r='6' fill='none' stroke='%23e0a458' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%235fa87a'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #12161a;
+    --panel: #1c2229;
+    --panel-2: #232b33;
+    --line: #2c353d;
+    --text: #e8ecef;
+    --muted: #9aa7b0;
+    --accent: #e0a458;
+    --green: #5fa87a;
+    --slate: #7fa8b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header.hero {
+    padding: 56px 0 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker { color: var(--accent); font-size: 14px; letter-spacing: 2px; margin: 0 0 12px; }
+  h1 { font-size: 30px; line-height: 1.35; margin: 0 0 16px; font-weight: 700; }
+  .meta { color: var(--muted); font-size: 15px; }
+  .meta a { color: var(--slate); text-decoration: none; border-bottom: 1px solid var(--slate); }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 28px 0 0;
+  }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .stat .num { font-size: 26px; font-weight: 700; color: var(--accent); }
+  .stat .label { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  section { padding: 36px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 20px; margin: 0 0 16px; font-weight: 700; }
+  p.lead { color: var(--muted); max-width: 760px; }
+  .video-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  video { width: 100%; border-radius: 8px; background: #000; display: block; }
+  figure { margin: 0; }
+  figure img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: center; }
+  th { color: var(--muted); font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  tr.dqn td { color: var(--green); font-weight: 700; }
+  ul.method { padding-left: 18px; margin: 0; }
+  ul.method li { margin: 10px 0; color: var(--text); }
+  ul.method li span { color: var(--muted); }
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 14px;
+    color: var(--text);
+  }
+  footer { padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: 1fr; }
+    .grid-two { grid-template-columns: 1fr; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="kicker">深度学习课程项目 · 视觉强化学习</p>
+      <h1>基于 DQN 的 ViZDoom 3D 第一人称射击智能体</h1>
+      <p class="meta">姓名：李欣茹　学号：0241123826　仓库：<a href="https://github.com/rr3848/VizDoomShooter" target="_blank" rel="noopener">github.com/rr3848/VizDoomShooter</a></p>
+      <div class="stats">
+        <div class="stat"><div class="num">400</div><div class="label">训练回合数</div></div>
+        <div class="stat"><div class="num">160,563</div><div class="label">网络参数量</div></div>
+        <div class="stat"><div class="num">5.75</div><div class="label">DQN 平均奖励（对照 20 回合）</div></div>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <div class="wrap">
+      <h2>项目简介</h2>
+      <p class="lead">智能体在 ViZDoom 提供的第一人称 Doom 场景中，以连续四帧堆叠的灰度画面和自身弹药、血量为状态，自主完成左右转向与开火，抵御从四面逼近的敌人。方法采用两层卷积的 DQN，配合经验回放、目标网络和 ε-贪心探索，在 CPU 环境下完成训练与评估。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>演示视频</h2>
+      <div class="video-box">
+        <video controls preload="metadata" src="results/demo.mp4"></video>
+        <p class="meta" style="margin-top:12px;">训练后模型的三段实战录屏，回合奖励分别为 4、8、9。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>训练过程</h2>
+      <figure>
+        <img src="results/fig_train_curve.png" alt="DQN 训练奖励曲线">
+        <figcaption>图 1　400 回合训练奖励曲线与 50 回合滑动平均，末段平均奖励 9.06，最佳 50 回合平均 9.12。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>三策略对照</h2>
+      <div class="grid-two">
+        <figure>
+          <img src="results/fig_policy_compare.png" alt="三种策略平均奖励对比">
+          <figcaption>图 2　随机、规则与 DQN 策略平均奖励对比。</figcaption>
+        </figure>
+        <table>
+          <colgroup>
+            <col style="width:28%">
+            <col style="width:18%">
+            <col style="width:20%">
+            <col style="width:17%">
+            <col style="width:17%">
+          </colgroup>
+          <thead>
+            <tr><th>策略</th><th>平均奖励</th><th>存活步数</th><th>剩余血量</th><th>剩余弹药</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>随机策略</td><td>0.95</td><td>95.20</td><td>10.80</td><td>9.05</td></tr>
+            <tr><td>规则策略</td><td>1.20</td><td>80.95</td><td>15.40</td><td>5.80</td></tr>
+            <tr class="dqn"><td>DQN 策略</td><td>5.75</td><td>128.85</td><td>17.70</td><td>6.70</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>方法要点</h2>
+      <ul class="method">
+        <li>观测预处理　<span>320×240 画面转灰度缩放到 64×64，连续四帧堆叠体现运动方向；弹药、血量归一化后作为辅助向量。</span></li>
+        <li>价值网络　<span>两层卷积提取画面特征，与自身状态拼接后经 128 维全连接层输出三个动作的 Q 值。</span></li>
+        <li>DQN 训练　<span>经验回放打破样本相关性，目标网络周期同步，Huber 损失加梯度裁剪稳定训练，ε 从 1.0 衰减到 0.05。</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>现场运行命令</h2>
+      <pre>pip install -r requirements.txt
+
+# 加载训练权重，弹出窗口实时演示 AI 防守
+python demo.py --episodes 3
+
+# 三策略对照评估
+python evaluate.py
+
+# 重新训练（CPU 约 20–30 分钟）
+python train.py</pre>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">ViZDoomShooter · 基于 DQN 的三维第一人称射击智能体 · 源码、权重、结果与演示视频见 GitHub 仓库</div>
+  </footer>
+</body>
+</html>

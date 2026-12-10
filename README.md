@@ -39,6 +39,8 @@ pip install -r requirements.txt
 
 ## 运行命令
 
+现场展示可直接用浏览器打开 `showcase.html`，页面内嵌演示视频、训练曲线与三策略对照表；实时对战运行下面的命令。
+
 ```bash
 # 训练（CPU 约 20–30 分钟，可加 --episodes 20 先快速验证）
 python train.py
