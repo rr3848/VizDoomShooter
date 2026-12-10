@@ -7,6 +7,7 @@
 - 动作：左转 / 右转 / 射击（3 个离散动作）
 - 网络：两层卷积 + 全连接头，约 16.1 万参数，CPU 可训练
 - 训练：400 回合，ε 从 1.0 线性衰减到 0.05，经验回放 + 目标网络
+- 仓库：https://github.com/rr3848/VizDoomShooter
 
 ## 目录结构
 
@@ -94,3 +95,4 @@ DQN 平均奖励约为规则策略的 4.8 倍、随机策略的 6.1 倍，存活
 - 随机种子固定为 `20261209`（见 `shooter/config.py`）。
 - 权重保存在 `models/dqn_defend.pth`，评估与 Demo 直接加载该文件，无需重新训练。
 - 报告与源码说明见 `docs/` 目录。
+- 在线仓库：https://github.com/rr3848/VizDoomShooter ，可直接 `git clone` 后按上述命令复现。
