@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+*.err
+*.tmp
+_vizdoom.ini
+results/*.log
+results/_smoke*

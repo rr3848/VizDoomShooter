@@ -1,0 +1,6 @@
+{
+  "episodes": 400,
+  "best_avg50_reward": 9.12,
+  "final_avg50": 9.06,
+  "parameters": 160563
+}
